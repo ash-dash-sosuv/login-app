@@ -23,6 +23,9 @@
             <a href="{{ url_for('files_home') }}" class="{{ 'active' if request.endpoint and request.endpoint.startswith('files') else '' }}">
                 <span class="nav-icon">&#128193;</span> Files
             </a>
+            <a href="{{ url_for('dynamo_style') }}" class="{{ 'active' if request.endpoint and request.endpoint.startswith('dynamo_style') else '' }}">
+                <span class="nav-icon">&#9636;</span> Dynamo Style
+            </a>
             <a href="{{ url_for('profile') }}" class="{{ 'active' if request.endpoint == 'profile' else '' }}">
                 <span class="nav-icon">&#128100;</span> Profile
             </a>

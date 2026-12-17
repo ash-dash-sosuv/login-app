@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}Dynamo Style{% endblock %}
+{% block page_title %}Dynamo Style{% endblock %}
+
+{% block content %}
+<h1 class="page-heading">Dynamo Style</h1>
+<p class="page-subheading">Your files grouped by type. Tick the files you want, then download them together as one .zip.</p>
+
+{% if file_count %}
+<form method="POST" action="{{ url_for('dynamo_style_download') }}" id="dynamo-form">
+    <div class="dyn-toolbar">
+        <span class="dyn-selected" id="dyn-selected" aria-live="polite">No files selected</span>
+        <button type="submit" class="btn btn-primary" id="dyn-download" disabled>Download all</button>
+    </div>
+
+    <div class="panel dyn-panel">
+        <table class="file-table dyn-table">
+            <thead>
+                <tr>
+                    <th class="dyn-select-col">
+                        <span class="dyn-toggle-spacer"></span>
+                        <input type="checkbox" id="dyn-master" aria-label="Select all files">
+                    </th>
+                    <th>Name</th>
+                    <th class="dyn-date-col">Uploaded</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for group in groups %}
+                {% set count = group.files | length %}
+                <tr class="dyn-group-row{% if not count %} dyn-group-empty{% endif %}" data-group="{{ group.key }}">
+                    <td class="dyn-select-col">
+                        <button type="button" class="dyn-toggle" aria-expanded="false"
+                                aria-label="Show {{ group.label }} files"{% if not count %} disabled{% endif %}>
+                            <span class="ag-icon ag-icon-tree-closed" role="presentation" unselectable="on"></span>
+                        </button>
+                        <input type="checkbox" class="dyn-group-check" data-group="{{ group.key }}"
+                               aria-label="Select all {{ group.label }} files"{% if not count %} disabled{% endif %}>
+                    </td>
+                    <td class="dyn-group-name">{{ group.label }} <span class="dyn-count">{{ count }}</span></td>
+                    <td class="dyn-date-col"></td>
+                </tr>
+                {% for f in group.files %}
+                <tr class="dyn-file-row" data-group="{{ group.key }}" hidden>
+                    <td class="dyn-select-col dyn-file-select">
+                        <input type="checkbox" class="dyn-file-check" name="files" value="{{ f.name }}"
+                               data-group="{{ group.key }}" aria-label="Select {{ f.name }}">
+                    </td>
+                    <td class="dyn-file-name">{{ f.name }}</td>
+                    <td class="dyn-date-col">{{ f.modified }}</td>
+                </tr>
+                {% endfor %}
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</form>
+{% else %}
+<div class="panel">
+    <p class="empty-state">Your vault is empty. <a href="{{ url_for('files_upload') }}">Upload a file</a> to see it here.</p>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+    const form = document.getElementById("dynamo-form");
+    if (!form) return;
+
+    const master = document.getElementById("dyn-master");
+    const downloadBtn = document.getElementById("dyn-download");
+    const selectedLabel = document.getElementById("dyn-selected");
+    const fileChecks = () => Array.from(form.querySelectorAll(".dyn-file-check"));
+    const filesIn = (group) => fileChecks().filter((c) => c.dataset.group === group);
+
+    // Set a parent checkbox to checked / unchecked / indeterminate from its children.
+    function reflect(box, children) {
+        const checked = children.filter((c) => c.checked).length;
+        box.checked = children.length > 0 && checked === children.length;
+        box.indeterminate = checked > 0 && checked < children.length;
+    }
+
+    function refresh() {
+        form.querySelectorAll(".dyn-group-check").forEach((g) => reflect(g, filesIn(g.dataset.group)));
+        reflect(master, fileChecks());
+        const n = fileChecks().filter((c) => c.checked).length;
+        downloadBtn.disabled = n === 0;
+        selectedLabel.textContent = n === 0 ? "No files selected" : n + (n === 1 ? " file" : " files") + " selected";
+    }
+
+    // Expand / collapse a group: ">" becomes "V" and its files appear.
+    form.querySelectorAll(".dyn-toggle").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            const row = btn.closest(".dyn-group-row");
+            const open = btn.getAttribute("aria-expanded") !== "true";
+            btn.setAttribute("aria-expanded", String(open));
+            const icon = btn.querySelector(".ag-icon");
+            icon.classList.toggle("ag-icon-tree-open", open);
+            icon.classList.toggle("ag-icon-tree-closed", !open);
+            form.querySelectorAll('.dyn-file-row[data-group="' + row.dataset.group + '"]')
+                .forEach((r) => { r.hidden = !open; });
+        });
+    });
+
+    form.querySelectorAll(".dyn-group-check").forEach((g) => {
+        g.addEventListener("change", () => {
+            filesIn(g.dataset.group).forEach((c) => { c.checked = g.checked; });
+            refresh();
+        });
+    });
+
+    master.addEventListener("change", () => {
+        fileChecks().forEach((c) => { c.checked = master.checked; });
+        refresh();
+    });
+
+    fileChecks().forEach((c) => c.addEventListener("change", refresh));
+
+    // Coming back via the browser's Back button can restore old tick states.
+    window.addEventListener("pageshow", refresh);
+    refresh();
+})();
+</script>
+{% endblock %}

@@ -5,7 +5,9 @@ import re
 import secrets
 import smtplib
 import socket
+import tempfile
 import time
+import zipfile
 from datetime import datetime
 from email.message import EmailMessage
 from functools import wraps
@@ -21,6 +23,7 @@ from flask import (
     redirect,
     g, render_template,
     request,
+    send_file,
     send_from_directory,
     session,
     url_for,
@@ -1379,6 +1382,75 @@ def files_download_file(filename):
         return redirect(url_for("files_download"))
 
     return send_from_directory(user_dir, safe_name, as_attachment=True)
+
+
+# "Dynamo Style" file browser: files grouped by type, picked with checkboxes
+# and downloaded together as one .zip. Order here is the order on the page;
+# anything that matches no extension lands in "Others".
+FILE_TYPE_GROUPS = [
+    ("pdf", "PDF", {".pdf"}),
+    ("text", "Text", {".txt", ".log", ".rtf"}),
+    ("excel", "Excel", {".xls", ".xlsx", ".xlsm", ".csv"}),
+    ("word", "Word", {".doc", ".docx"}),
+    ("zip", "ZIP", {".zip", ".7z", ".rar", ".tar", ".gz", ".tgz"}),
+    ("markdown", "Markdown", {".md", ".markdown"}),
+    ("image", "Images", {".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".heic"}),
+    ("other", "Others", set()),
+]
+
+
+def group_files_by_type(files):
+    """[{key, label, files}] in FILE_TYPE_GROUPS order, including empty groups."""
+    groups = [{"key": key, "label": label, "files": []} for key, label, _ in FILE_TYPE_GROUPS]
+    by_key = {group["key"]: group for group in groups}
+    for f in files:
+        ext = os.path.splitext(f["name"])[1].lower()
+        key = next((k for k, _, exts in FILE_TYPE_GROUPS if ext in exts), "other")
+        by_key[key]["files"].append(f)
+    return groups
+
+
+@app.route("/dynamo-style")
+@login_required
+def dynamo_style():
+    files = list_uploaded_files(user_upload_dir(session["user_id"]))
+    return render_template(
+        "dynamo_style.html",
+        email=session["email"],
+        groups=group_files_by_type(files),
+        file_count=len(files),
+    )
+
+
+@app.route("/dynamo-style/download", methods=["POST"])
+@login_required
+def dynamo_style_download():
+    user_dir = user_upload_dir(session["user_id"])
+    names = []
+    for name in request.form.getlist("files"):
+        # Only plain names of files in this user's own folder.
+        if name == os.path.basename(name) and os.path.isfile(os.path.join(user_dir, name)):
+            if name not in names:
+                names.append(name)
+
+    if not names:
+        flash("Select at least one file to download.", "error")
+        return redirect(url_for("dynamo_style"))
+
+    # Build the archive on disk, not in memory: uploads can be large.
+    archive = tempfile.TemporaryFile()
+    with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as zf:
+        for name in names:
+            zf.write(os.path.join(user_dir, name), arcname=name)
+    archive.seek(0)
+
+    logger.info("dynamo_zip_download user_id=%s files=%s", session["user_id"], len(names))
+    return send_file(
+        archive,
+        mimetype="application/zip",
+        as_attachment=True,
+        download_name=f"vaultly-files-{datetime.now():%Y%m%d-%H%M%S}.zip",
+    )
 
 
 @app.route("/about")

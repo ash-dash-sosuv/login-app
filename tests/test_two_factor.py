@@ -3,6 +3,7 @@ import os
 import sqlite3
 import tempfile
 import unittest
+import zipfile
 from unittest.mock import patch
 
 import markupsafe
@@ -1239,6 +1240,62 @@ class PerUserFileTests(unittest.TestCase):
         self.assertEqual(self.client.get("/files/download/report.txt").data, b"bob")
         self._log_in_as(self.alice_id, "alice@example.com")
         self.assertEqual(self.client.get("/files/download/report.txt").data, b"alice")
+
+    def test_dynamo_style_groups_files_by_type(self):
+        self._log_in_as(self.alice_id, "alice@example.com")
+        for name in ("report.pdf", "notes.txt", "budget.xlsx", "README.md", "backup.zip", "song.mp3"):
+            self._upload(name)
+
+        page = self.client.get("/dynamo-style").data.decode()
+
+        groups = {g["key"]: [f["name"] for f in g["files"]] for g in auth_module.group_files_by_type(
+            auth_module.list_uploaded_files(os.path.join(self.upload_root, str(self.alice_id)))
+        )}
+        self.assertEqual(groups["pdf"], ["report.pdf"])
+        self.assertEqual(groups["excel"], ["budget.xlsx"])
+        self.assertEqual(groups["markdown"], ["README.md"])
+        self.assertEqual(groups["zip"], ["backup.zip"])
+        self.assertEqual(groups["other"], ["song.mp3"])
+        self.assertIn('id="dyn-master"', page)
+        self.assertIn('class="ag-icon ag-icon-tree-closed" role="presentation" unselectable="on"', page)
+        self.assertEqual(page.count('class="dyn-file-check"'), 6)
+
+    def test_dynamo_style_downloads_selected_files_as_zip(self):
+        self._log_in_as(self.alice_id, "alice@example.com")
+        self._upload("a.txt", b"first")
+        self._upload("b.pdf", b"second")
+        self._upload("c.md", b"not picked")
+
+        response = self.client.post("/dynamo-style/download", data={"files": ["a.txt", "b.pdf"]})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.mimetype, "application/zip")
+        self.assertIn(".zip", response.headers["Content-Disposition"])
+        with zipfile.ZipFile(io.BytesIO(response.data)) as zf:
+            self.assertEqual(sorted(zf.namelist()), ["a.txt", "b.pdf"])
+            self.assertEqual(zf.read("a.txt"), b"first")
+
+    def test_dynamo_style_zip_only_includes_the_users_own_files(self):
+        self._log_in_as(self.alice_id, "alice@example.com")
+        self._upload("secret.txt")
+        self._log_in_as(self.bob_id, "bob@example.com")
+        self._upload("mine.txt")
+
+        response = self.client.post(
+            "/dynamo-style/download",
+            data={"files": ["mine.txt", "secret.txt", f"../{self.alice_id}/secret.txt"]},
+        )
+
+        with zipfile.ZipFile(io.BytesIO(response.data)) as zf:
+            self.assertEqual(zf.namelist(), ["mine.txt"])
+
+    def test_dynamo_style_download_with_nothing_selected_redirects(self):
+        self._log_in_as(self.alice_id, "alice@example.com")
+
+        response = self.client.post("/dynamo-style/download", data={})
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.headers["Location"], "/dynamo-style")
 
 
 if __name__ == "__main__":

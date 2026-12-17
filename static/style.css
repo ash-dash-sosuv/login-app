@@ -1369,3 +1369,145 @@ body.auth-body {
         grid-template-columns: 1fr;
     }
 }
+
+/* --- Dynamo Style: files grouped by type, zip download --- */
+
+.dyn-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 14px;
+    margin-bottom: 14px;
+}
+
+.dyn-selected {
+    color: var(--muted);
+    font-size: 13.5px;
+}
+
+.dyn-toolbar .btn {
+    margin: 0;
+}
+
+.dyn-toolbar .btn:disabled {
+    background: #c7d2fe;
+    cursor: not-allowed;
+}
+
+.dyn-panel {
+    padding: 8px 12px;
+}
+
+.dyn-select-col {
+    width: 72px;
+    white-space: nowrap;
+}
+
+.dyn-date-col {
+    width: 190px;
+    color: var(--muted);
+    white-space: nowrap;
+}
+
+.dyn-table input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    padding: 0;
+    vertical-align: middle;
+    accent-color: var(--accent);
+    cursor: pointer;
+}
+
+.dyn-table input[type="checkbox"]:disabled {
+    cursor: not-allowed;
+}
+
+.dyn-toggle,
+.dyn-toggle-spacer {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    margin: 0 6px 0 0;
+    vertical-align: middle;
+}
+
+.dyn-toggle {
+    padding: 0;
+    background: none;
+    border: none;
+    border-radius: 6px;
+    color: var(--ink);
+    cursor: pointer;
+}
+
+.dyn-toggle:hover:not(:disabled) {
+    background: var(--page-bg);
+}
+
+.dyn-toggle:disabled {
+    color: #cbd5e1;
+    cursor: default;
+}
+
+/* Tree icons (same class names as ag-grid), drawn with CSS:
+   closed points right (">"), open points down ("V"). */
+.ag-icon {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transition: transform 0.12s ease;
+}
+
+.ag-icon-tree-closed {
+    transform: rotate(-45deg);
+}
+
+.ag-icon-tree-open {
+    transform: translateY(-2px) rotate(45deg);
+}
+
+.dyn-group-row td {
+    background: #f8fafc;
+}
+
+.dyn-group-name {
+    font-weight: 600;
+    user-select: none;
+}
+
+.dyn-count {
+    display: inline-block;
+    min-width: 20px;
+    margin-left: 6px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: var(--border);
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    text-align: center;
+}
+
+.dyn-group-empty .dyn-group-name {
+    color: var(--muted);
+}
+
+.dyn-file-select {
+    padding-left: 60px !important;
+}
+
+.dyn-file-name {
+    word-break: break-all;
+}
+
+@media (max-width: 640px) {
+    .dyn-date-col {
+        width: auto;
+        white-space: normal;
+    }
+}
