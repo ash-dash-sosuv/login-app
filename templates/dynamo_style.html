@@ -30,10 +30,7 @@
                 {% set count = group.files | length %}
                 <tr class="dyn-group-row{% if not count %} dyn-group-empty{% endif %}" data-group="{{ group.key }}">
                     <td class="dyn-select-col">
-                        <button type="button" class="dyn-toggle" aria-expanded="false"
-                                aria-label="Show {{ group.label }} files"{% if not count %} disabled{% endif %}>
-                            <span class="ag-icon ag-icon-tree-closed" role="presentation" unselectable="on"></span>
-                        </button>
+                        <span class="ag-icon ag-icon-tree-closed" role="presentation" unselectable="on"></span>
                         <input type="checkbox" class="dyn-group-check" data-group="{{ group.key }}"
                                aria-label="Select all {{ group.label }} files"{% if not count %} disabled{% endif %}>
                     </td>
@@ -90,12 +87,10 @@
     }
 
     // Expand / collapse a group: ">" becomes "V" and its files appear.
-    form.querySelectorAll(".dyn-toggle").forEach((btn) => {
-        btn.addEventListener("click", () => {
-            const row = btn.closest(".dyn-group-row");
-            const open = btn.getAttribute("aria-expanded") !== "true";
-            btn.setAttribute("aria-expanded", String(open));
-            const icon = btn.querySelector(".ag-icon");
+    form.querySelectorAll(".dyn-group-row:not(.dyn-group-empty) .ag-icon").forEach((icon) => {
+        icon.addEventListener("click", () => {
+            const row = icon.closest(".dyn-group-row");
+            const open = !icon.classList.contains("ag-icon-tree-open");
             icon.classList.toggle("ag-icon-tree-open", open);
             icon.classList.toggle("ag-icon-tree-closed", !open);
             form.querySelectorAll('.dyn-file-row[data-group="' + row.dataset.group + '"]')

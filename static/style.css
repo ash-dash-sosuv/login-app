@@ -1423,31 +1423,28 @@ body.auth-body {
     cursor: not-allowed;
 }
 
-.dyn-toggle,
 .dyn-toggle-spacer {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 24px;
-    height: 24px;
-    margin: 0 6px 0 0;
+    display: inline-block;
+    width: 28px;
     vertical-align: middle;
 }
 
-.dyn-toggle {
-    padding: 0;
-    background: none;
-    border: none;
-    border-radius: 6px;
-    color: var(--ink);
+/* The tree icon sits directly in the group row; ::after gives the small
+   chevron a comfortable click area without extra markup. */
+.dyn-group-row .ag-icon {
+    position: relative;
+    margin: 0 12px 0 6px;
+    vertical-align: middle;
     cursor: pointer;
 }
 
-.dyn-toggle:hover:not(:disabled) {
-    background: var(--page-bg);
+.dyn-group-row .ag-icon::after {
+    content: "";
+    position: absolute;
+    inset: -8px;
 }
 
-.dyn-toggle:disabled {
+.dyn-group-empty .ag-icon {
     color: #cbd5e1;
     cursor: default;
 }
